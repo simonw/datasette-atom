@@ -31,7 +31,9 @@ async def render_atom(
     )
     fg.id(request.url)
     fg.link(href=request.url, rel="self")
-    fg.updated(max(row["atom_updated"] for row in rows))
+    # For an empty feed, keep FeedGenerator's default UTC timestamp.
+    if rows:
+        fg.updated(max(row["atom_updated"] for row in rows))
     title = request.args.get("_feed_title", sql)
     if table:
         title += "/" + table
