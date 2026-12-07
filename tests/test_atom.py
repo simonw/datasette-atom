@@ -1,3 +1,5 @@
+from xml.etree import ElementTree
+
 import datasette
 from datasette.app import Datasette
 import urllib.parse
@@ -130,6 +132,27 @@ async def test_atom_for_valid_query():
         EXPECTED_ATOM.format(version=datasette.__version__)
         == response.content.decode("utf-8").strip()
     )
+
+
+@pytest.mark.asyncio
+async def test_atom_for_empty_query():
+    sql = """
+    select
+        'atom-id' as atom_id,
+        'title' as atom_title,
+        '2019-10-23T21:32:12-07:00' as atom_updated
+    where 0
+    """
+    ds = Datasette(memory=True)
+    response = await ds.client.get("/_memory/-/query.atom", params={"sql": sql})
+    assert 200 == response.status_code
+    assert "application/xml; charset=utf-8" == response.headers["content-type"]
+
+    feed = ElementTree.fromstring(response.content)
+    atom = "{http://www.w3.org/2005/Atom}"
+    assert feed.tag == f"{atom}feed"
+    assert feed.findtext(f"{atom}updated")
+    assert feed.findall(f"{atom}entry") == []
 
 
 @pytest.mark.asyncio
